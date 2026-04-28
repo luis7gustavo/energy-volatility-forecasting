@@ -19,12 +19,17 @@ ENV/
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
-# Data (ignore everything except predictions)
+# Data (keep the small portfolio artifacts used by the app)
 data/*
 !data/predictions.pkl
+!data/results_grid.csv
 
 # Model checkpoints
 tmp/
+notebooks/tmp/
+*.pt
+*.pth
+*.ckpt
 
 # Streamlit cache
 .streamlit/
@@ -38,5 +43,4 @@ Thumbs.db
 .idea/
 *.swp
 
-# Figures
-figs/
+# Keep notebook figures when they support the README/app narrative.

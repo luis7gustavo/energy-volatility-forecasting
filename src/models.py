@@ -15,6 +15,8 @@ Training
 """
 
 import numpy as np
+import os
+import tempfile
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
@@ -210,7 +212,11 @@ def train_model(
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimiser, T_max=epochs, eta_min=lr / 50
     )
-    es = EarlyStopping(patience=patience, path=f"/tmp/{name}.pt")
+    os.makedirs(tempfile.gettempdir(), exist_ok=True)
+    es = EarlyStopping(
+        patience=patience,
+        path=os.path.join(tempfile.gettempdir(), f"{name}.pt"),
+    )
 
     loader  = DataLoader(
         TensorDataset(X_tr, y_tr), batch_size=batch_size, shuffle=False

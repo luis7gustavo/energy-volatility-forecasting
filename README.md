@@ -1,145 +1,197 @@
-# **Energy Volatility Forecasting with Deep Learning**
+# Energy Volatility Forecasting With Deep Learning
 
-**Decoding the Signal-to-Noise Ratio in Energy Markets: A Regime-Aware Deep Learning Pipeline vs. Naive Baselines**
+> Avaliação crítica de LSTM e GRU contra um baseline Random Walk em séries temporais de ações do setor de energia.
 
-## **1\. Motivation**
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![Status](https://img.shields.io/badge/Status-Portfolio%20Ready-brightgreen)
+![Deep Learning](https://img.shields.io/badge/Deep%20Learning-PyTorch-orange)
+![App](https://img.shields.io/badge/App-Streamlit-red)
 
-Financial time series forecasting is often plagued by a fundamental flaw: complex deep learning architectures are deployed against highly stochastic data, yielding impressive evaluation metrics that disguise a failure to outperform a simple Random Walk.
+---
 
-The energy sector is particularly susceptible to macro-economic shocks, making it an ideal environment to test the limits of sequence modeling. This project moves beyond the generic "predicting stock prices with AI" narrative. It rigorously investigates **under what specific market regimes** deep learning models (LSTM, GRU) actually provide a statistically significant edge over a naive baseline, treating model evaluation as a rigorous scientific and engineering problem rather than a standard tutorial exercise.
+## Visão Geral
 
-## **2\. Problem Statement**
+Este projeto investiga uma pergunta prática de machine learning financeiro:
 
-Given historical multivariate time series data for major global energy equities, the objective is to engineer a robust forecasting pipeline to predict future asset prices/returns. Critically, the pipeline must benchmark deep learning performance across distinct macroeconomic volatility regimes to isolate true predictive signal from market noise.
+> Redes recorrentes realmente agregam valor preditivo em séries financeiras ou apenas parecem sofisticadas enquanto perdem para um baseline simples?
 
-## **3\. Approach**
+A análise compara LSTM e GRU em dois regimes de mercado:
 
-This project treats forecasting not just as an optimization problem, but as an evaluation problem.
+- Pré-pandemia: 2017 a 2019.
+- Pós-pandemia: 2021 a 2023.
 
-1. **Regime Isolation:** We segment the temporal data into pre-pandemic and post-pandemic epochs to evaluate model robustness across different structural market conditions.  
-2. **Architectural Simplicity:** We utilize lightweight recurrent architectures to mitigate the severe overfitting risks inherent to financial data.  
-3. **Strict Benchmarking:** Every neural network prediction is cross-examined against a lag-1 naive model (Random Walk) to compute an objective "Gain" metric.
+O diferencial do projeto é tratar previsão financeira como problema de avaliação, não apenas como treino de modelo.
 
-## **4\. Dataset Description**
+---
 
-The dataset comprises daily market data for five global energy leaders, chosen for their market capitalization and liquidity:
+## Por Que O Resultado Negativo Importa
 
-* **Tickers:** Petrobras (PBR), ExxonMobil (XOM), Chevron (CVX), Shell (SHEL), TotalEnergies (TTE).
+O principal achado salvo neste projeto é negativo: nenhuma das 36 configurações de LSTM/GRU superou o Random Walk.
 
-**Temporal Regimes:**
+Isso não enfraquece o projeto. Em séries financeiras de curto prazo, esse é um resultado esperado e analiticamente correto quando o sinal é fraco, o ruído é alto e o preço de ontem já é um benchmark extremamente competitivo.
 
-To isolate structural shifts, we deliberately exclude the anomalous 2020 Covid-19 crash, focusing on two distinct macro-environments:
+O valor do projeto está em demonstrar maturidade analítica: o modelo não é promovido como útil só porque usa deep learning. Ele precisa vencer uma referência simples, barata e operacionalmente plausível.
 
-* **Pre-pandemic Epoch:** 2017–2019 (Characterized by relative stability and traditional cyclical behavior).  
-* **Post-pandemic Epoch:** 2021–2023 (Characterized by supply chain shocks, inflation, and heightened geopolitical volatility).
+---
 
-**Feature Engineering:**
+## Problema De Negócio
 
-* Raw features: Close prices, Returns.  
-* Engineered features: Rolling volatility metrics, standard technical indicators (e.g., MACD, RSI) to provide the network with localized momentum and variance context.
+Analistas e gestores podem tomar decisões ruins quando avaliam modelos financeiros apenas por erro absoluto. Um RMSE baixo pode parecer bom, mas não significa nada se repetir o preço anterior produz erro menor.
 
-## **5\. Model Architecture: EnergyRNN**
+Este projeto responde:
 
-Both LSTM and GRU models share a standardized, modular PyTorch architecture designed to prevent the memorization of noise.
+- LSTM/GRU superam um Random Walk?
+- O regime de volatilidade muda essa resposta?
+- A escolha entre LSTM e GRU importa mais que a condição de mercado?
 
-* **Base Topologies:** LSTM and GRU.  
-* **Hidden Size:** 64 units. (Sufficient capacity for temporal feature extraction without over-parameterization).  
-* **Depth:** 2 recurrent layers.  
-* **Regularization:** Dropout at 0.2 to enforce robust internal representations.
+---
 
-The architecture prioritizes generalizability over complexity, establishing a solid baseline for recurrent sequence modeling in low-signal environments.
+## Dataset
 
-## **6\. Training Strategy**
+A análise usa dados diários de grandes empresas globais de energia:
 
-The training pipeline is engineered for stability and convergence in noisy loss landscapes.
+- Petrobras: `PBR`
+- ExxonMobil: `XOM`
+- Chevron: `CVX`
+- Shell: `SHEL`
+- TotalEnergies: `TTE`
 
-* **Lookback Windows:** Evaluated across 30, 60, and 90-day historical sequences to determine optimal temporal dependency limits.  
-* **Loss Functions:** \* Mean Squared Error (MSE) \- For standard variance penalization.  
-  * Mean Absolute Error (MAE) \- For robustness against minor outliers.  
-  * Huber Loss \- Strategically used to combine the best of MSE and MAE, providing crucial resilience against the fat-tailed distributions common in financial returns.  
-* **Optimization:** AdamW with decoupled weight decay to improve generalization.  
-* **Learning Rate Scheduling:** CosineAnnealingLR to dynamically navigate local minima during the later epochs of training.  
-* **Regularization:** Strict Early Stopping based on validation loss divergence.
+Os dados são obtidos com `yfinance`. O pipeline cria retornos, volatilidade móvel, indicadores técnicos e janelas sequenciais para treinamento das redes.
 
-## **7\. Baseline Importance: The Reality Check**
+---
 
-In financial ML, a low RMSE is a dangerous metric if viewed in isolation. If a stock trades at $100 today, predicting it will be $100 tomorrow (a Random Walk) yields an exceptionally low error rate.
+## Metodologia
 
-Therefore, the **critical component** of this pipeline is the Naive Baseline (Lag-1 model). Every LSTM and GRU iteration is judged not by its absolute error, but by its **Gain**—the percentage improvement over the naive model. If the DL model fails to beat the Random Walk, it is learning noise, not signal.
+1. Coletar preços diários.
+2. Separar regimes pré e pós-pandemia.
+3. Criar features de retorno, volatilidade e indicadores técnicos.
+4. Treinar LSTM e GRU com janelas de 30, 60 e 90 dias.
+5. Testar perdas MSE, MAE e Huber.
+6. Comparar cada configuração com Random Walk lag-1.
+7. Consolidar métricas em `data/results_grid.csv`.
+8. Apresentar diagnóstico visual no Streamlit.
 
-## **8\. Results**
+---
 
-Performance was evaluated using RMSE, MAE, and the Gain metric. The results highlight a stark dichotomy between the two temporal epochs:
+## Baseline
 
-* **Pre-pandemic (2017–2019):** Both LSTM and GRU architectures demonstrated a consistent, albeit modest, Gain over the naive baseline. The models successfully captured cyclical momentum and mean-reverting properties.  
-* **Post-pandemic (2021–2023):** As market variance spiked, neural network performance degraded significantly. Predictions frequently collapsed into a smoothed moving average that lagged the actual price, failing to capture sudden structural shifts.
+O baseline é:
 
-## **9\. Key Insights**
+```text
+y_hat_t = y_(t-1)
+```
 
-This project yielded several critical findings regarding the application of deep learning in quantitative finance:
+Esse baseline é difícil de superar em finanças porque preços líquidos frequentemente se comportam como passeio aleatório no curto prazo. Por isso, ele é o teste mínimo de utilidade do modelo.
 
-1. **Deep Learning is Regime-Dependent:** DL models demonstrated true utility almost exclusively in low-volatility regimes where structural patterns remained stable.  
-2. **High Volatility Defeats Complexity:** In high-volatility, shock-driven regimes (2021–2023), the naive Random Walk baseline consistently outperformed the neural networks. The networks could not adapt to sudden variance spikes fast enough.  
-3. **Architecture is Secondary to Market Regime:** The performance delta between LSTM and GRU was statistically insignificant compared to the performance delta between the pre- and post-pandemic regimes. Market conditions dictate success far more than hyperparameter tuning.  
-4. **The Signal-to-Noise Reality:** Financial time series possess an inherently low signal-to-noise ratio. Complex architectures are highly prone to overfitting the noise; simple, robust models and rigorous baseline testing are non-negotiable for production deployments.
+---
 
-## **10\. Interactive Analytics: Streamlit App**
+## Resultados
 
-To operationalize the findings, a production-ready Streamlit application is included in the repository. The app serves as a diagnostic dashboard for the forecasting pipeline:
+O arquivo `data/results_grid.csv` contém 36 configurações avaliadas.
 
-* **Visual Benchmarking:** Overlay model predictions directly against actual ground-truth data and the Random Walk baseline.  
-* **Regime Analysis:** Toggle between Pre- and Post-pandemic data to visually verify the degradation of model performance in high-volatility environments.  
-* **Error Distributions:** Analyze residual plots to detect heteroskedasticity or directional biases in the models' predictions.
+| Período | Configurações | Configurações com ganho positivo | Melhor ganho vs baseline |
+|---|---:|---:|---:|
+| Pré-pandemia | 18 | 0 | -62.17% |
+| Pós-pandemia | 18 | 0 | -27.68% |
 
-## **11\. Project Structure**
+Melhor configuração salva:
 
-├── data/               \# Raw and processed market data (CSV/Parquet)  
-├── notebooks/          \# Exploratory Data Analysis and baseline prototyping  
-├── src/                \# Core Python modules  
-│   ├── data\_loader.py  \# Feature engineering and sequential windowing  
-│   ├── models.py       \# PyTorch implementations of EnergyRNN (LSTM/GRU)  
-│   ├── train.py        \# Training loops, loss functions, and optimization  
-│   └── evaluate.py     \# Metrics calculation (RMSE, MAE, Gain)  
-├── app/                \# Streamlit application source code  
-├── requirements.txt    \# Project dependencies  
-└── README.md           \# Project documentation
+| Período | Janela | Arquitetura | Loss | RMSE modelo | RMSE baseline | Ganho |
+|---|---:|---|---|---:|---:|---:|
+| Pós-pandemia | 90 | GRU | Huber | 0.2526 | 0.1979 | -27.68% |
 
-## **12\. Tech Stack**
+Interpretação: mesmo a melhor rede ficou 27.68% pior que o baseline em RMSE. A conclusão correta é que, neste desenho experimental, a complexidade não foi justificada.
 
-* **Core Engineering:** Python 3.9+, Pandas, NumPy  
-* **Deep Learning:** PyTorch  
-* **Classical ML & Metrics:** Scikit-Learn  
-* **Web App & Visualization:** Streamlit, Plotly (configured for dark-mode aesthetic and high-contrast accessibility)
+---
 
-## **13\. How to Run Locally**
+## App Streamlit
 
-1. **Clone the repository:**  
-   git clone \[https://github.com/yourusername/energy-volatility-forecasting.git\](https://github.com/yourusername/energy-volatility-forecasting.git)  
-   cd energy-volatility-forecasting
+O projeto inclui um dashboard em `app/streamlit_app.py`.
 
-2. **Establish a virtual environment:**  
-   python \-m venv venv  
-   source venv/bin/activate  \# On Windows use \`venv\\Scripts\\activate\`
+Ele carrega `data/predictions.pkl`, um artefato pequeno com previsões pré-computadas, para evitar retreinar redes durante a navegação.
 
-3. **Install dependencies:**  
-   pip install \-r requirements.txt
+---
 
-4. **Execute the training pipeline (optional):**  
-   python src/train.py \--model lstm \--window 60 \--loss huber
+## Reprodutibilidade Via CLI
 
-5. **Launch the diagnostic dashboard:**  
-   streamlit run app/main.py
+O projeto agora inclui `src/train.py`.
 
-## **14\. Future Improvements**
+Por padrão, ele resume os resultados salvos:
 
-To advance this pipeline from a research artifact to a trading-ready system, future iterations will explore:
+```bash
+python -m src.train
+```
 
-* **Transformers:** Implementing Time-Series Transformers (TST) with self-attention to capture longer-range dependencies without the vanishing gradient limitations of RNNs.  
-* **Probabilistic Forecasting:** Transitioning from point estimates to probabilistic models (e.g., Bayesian Neural Networks, DeepAR) to output confidence intervals, which are critical for risk management.  
-* **Exogenous Variables:** Integrating macroeconomic data (e.g., interest rates, crude oil inventory reports) to provide the models with fundamental context during high-volatility regimes.
+Para reproduzir a grade completa:
 
-## **15\. Author**
+```bash
+python -m src.train --run-grid
+```
 
-**Luis Gustavo Martins** *Data Science & Machine Learning Student* 
+Também é possível reduzir o experimento para validação rápida:
 
-[LinkedIn](www.linkedin.com/in/luis-gustavo-martins-dos-santos-galvao-6b1298326) | [GitHub](https://github.com/luis7gustavo) | [Portfolio](https://www.google.com/search?q=%23)
+```bash
+python -m src.train --run-grid --windows 90 --archs GRU --losses Huber --periods post --epochs 20
+```
+
+---
+
+## Estrutura
+
+```text
+energy-volatility-forecasting-dl/
+|-- app/
+|   `-- streamlit_app.py
+|-- data/
+|   |-- predictions.pkl
+|   `-- results_grid.csv
+|-- notebooks/
+|   |-- energy_volatility_dl.ipynb
+|   `-- figs/
+|-- src/
+|   |-- data.py
+|   |-- evaluate.py
+|   |-- models.py
+|   |-- train.py
+|   |-- utils.py
+|   `-- visualize.py
+|-- requirements.txt
+`-- README.md
+```
+
+---
+
+## Como Rodar
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m src.train
+streamlit run app/streamlit_app.py
+```
+
+---
+
+## Limitações
+
+- A grade completa continua demorada porque treina 36 configurações de redes recorrentes.
+- `data/predictions.pkl` é um artefato pré-computado usado pelo app.
+- Dados de mercado podem mudar levemente ao atualizar via `yfinance`.
+- O resultado negativo vale para este desenho experimental; ele não prova que deep learning nunca funciona em finanças.
+
+---
+
+## Próximos Passos
+
+- Adicionar um teste rápido apenas do baseline.
+- Exportar automaticamente as tabelas finais para atualizar o README.
+- Avaliar métricas direcionais além de RMSE/MAE.
+- Gerar `data/predictions.pkl` automaticamente ao final de um novo treino completo.
+
+---
+
+## Autor
+
+Luis Gustavo  
+GitHub: https://github.com/luis7gustavo
