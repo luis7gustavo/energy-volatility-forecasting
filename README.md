@@ -1,9 +1,10 @@
 # Energy Volatility Forecasting With Deep Learning
 
-> Avaliação crítica de LSTM e GRU contra um baseline Random Walk em séries temporais de ações do setor de energia.
+> Estudo de previsão do fechamento ajustado de PBR com LSTM e GRU, comparado com a regra de repetir o último preço.
+
+**Resultado:** nenhuma das 36 configurações salvas superou o baseline no RMSE. Esta é a versão de referência do projeto. O [repositório anterior](https://github.com/luis7gustavo/Energy-Volatility-Forecasting-with-Deep-Learning) preserva o código histórico.
 
 ![Python](https://img.shields.io/badge/Python-3.10-blue)
-![Status](https://img.shields.io/badge/Status-Portfolio%20Ready-brightgreen)
 ![Deep Learning](https://img.shields.io/badge/Deep%20Learning-PyTorch-orange)
 ![App](https://img.shields.io/badge/App-Streamlit-red)
 
@@ -48,7 +49,7 @@ Este projeto responde:
 
 ## Dataset
 
-A análise usa dados diários de grandes empresas globais de energia:
+O alvo definido no [código](src/data.py) é o próximo fechamento ajustado de `PBR`. Os fechamentos das cinco empresas são entradas. A volatilidade é usada para caracterizar os regimes, não é o alvo previsto:
 
 - Petrobras: `PBR`
 - ExxonMobil: `XOM`
@@ -64,7 +65,7 @@ Os dados são obtidos com `yfinance`. O pipeline cria retornos, volatilidade mó
 
 1. Coletar preços diários.
 2. Separar regimes pré e pós-pandemia.
-3. Criar features de retorno, volatilidade e indicadores técnicos.
+3. Dividir cronologicamente cada regime e ajustar o escalonador apenas no treino. O CLI monta janelas dos preços ajustados.
 4. Treinar LSTM e GRU com janelas de 30, 60 e 90 dias.
 5. Testar perdas MSE, MAE e Huber.
 6. Comparar cada configuração com Random Walk lag-1.
@@ -87,20 +88,20 @@ Esse baseline é difícil de superar em finanças porque preços líquidos frequ
 
 ## Resultados
 
-O arquivo `data/results_grid.csv` contém 36 configurações avaliadas.
+O [CSV versionado](data/results_grid.csv) contém 36 configurações. O ganho foi conferido pela fórmula `100 × (RMSE_baseline − RMSE_modelo) / RMSE_baseline` e os indicadores de vitória são consistentes com o sinal desse ganho. Isso audita os resultados gravados; não é uma nova execução do treino nem uma verificação independente de sua origem ou escala.
 
 | Período | Configurações | Configurações com ganho positivo | Melhor ganho vs baseline |
 |---|---:|---:|---:|
 | Pré-pandemia | 18 | 0 | -62.17% |
 | Pós-pandemia | 18 | 0 | -27.68% |
 
-Melhor configuração salva:
+Melhor configuração salva pelo ganho relativo:
 
 | Período | Janela | Arquitetura | Loss | RMSE modelo | RMSE baseline | Ganho |
 |---|---:|---|---|---:|---:|---:|
 | Pós-pandemia | 90 | GRU | Huber | 0.2526 | 0.1979 | -27.68% |
 
-Interpretação: mesmo a melhor rede ficou 27.68% pior que o baseline em RMSE. A conclusão correta é que, neste desenho experimental, a complexidade não foi justificada.
+Interpretação: o menor excesso relativo de RMSE da rede sobre o baseline foi de 27,68%. A conclusão correta é que, neste desenho experimental, a complexidade não foi justificada.
 
 ---
 
@@ -125,13 +126,13 @@ python -m src.train
 Para reproduzir a grade completa:
 
 ```bash
-python -m src.train --run-grid
+python -m src.train --run-grid --output data/results_grid_rerun.csv
 ```
 
 Também é possível reduzir o experimento para validação rápida:
 
 ```bash
-python -m src.train --run-grid --windows 90 --archs GRU --losses Huber --periods post --epochs 20
+python -m src.train --run-grid --windows 90 --archs GRU --losses Huber --periods post --epochs 20 --output data/results_grid_smoke.csv
 ```
 
 ---
